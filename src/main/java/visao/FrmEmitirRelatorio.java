@@ -1,11 +1,14 @@
 package visao;
 
 import java.io.File;
+import java.sql.Connection;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import modelo.dao.DaoFactory;
-import modelo.dao.ProdutoDao;
+import relatorio.ExcelRelatorio;
+import relatorio.WordRelatorio;
+import relatorio.PdfRelatorio;
+import modelo.dao.db.Database;
 
 /**
  * Classe que representa uma janela Swing para emissão de relatórios de
@@ -17,19 +20,17 @@ import modelo.dao.ProdutoDao;
 public class FrmEmitirRelatorio extends javax.swing.JFrame {
 
     /**
-     * DAO para operações com produtos e geração de relatórios.
-     */
-    private ProdutoDao produtoDao;
-
-    /**
      * Caminho do arquivo selecionado para salvar o relatório.
      */
     private String caminhoArquivoSelecionado = null;
 
-    /**
-     * Factory para criação do DAO de produtos.
-     */
-    private DaoFactory daoFactory = new DaoFactory();
+    private Connection conn;
+
+    private ExcelRelatorio excelRelatorio;
+
+    private WordRelatorio wordRelatorio;
+
+    private PdfRelatorio pdfRelatorio;
 
     /**
      * Constrói uma nova janela de emissão de relatórios. Inicializa os
@@ -37,7 +38,11 @@ public class FrmEmitirRelatorio extends javax.swing.JFrame {
      */
     public FrmEmitirRelatorio() {
         initComponents();
-        produtoDao = daoFactory.instanciarProdutoDao();
+        Database db = new Database();
+        conn = db.getConnection();
+        excelRelatorio = new ExcelRelatorio(conn);
+        wordRelatorio = new WordRelatorio(conn);
+        pdfRelatorio = new PdfRelatorio(conn);
     }
 
     /**
@@ -195,68 +200,68 @@ public class FrmEmitirRelatorio extends javax.swing.JFrame {
         switch (indexSelecionado) {
             case 0:
                 if ("Excel".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaDePrecoExcel(caminhoArquivoSelecionado, nomeDoArquivo);
+                    excelRelatorio.gerarRelatorioListaDePrecoExcel(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Doc".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaDePrecoDoc(caminhoArquivoSelecionado, nomeDoArquivo);
+                    wordRelatorio.gerarRelatorioListaDePrecoDoc(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Pdf".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaDePrecoPDF(caminhoArquivoSelecionado, nomeDoArquivo);
+                    pdfRelatorio.gerarRelatorioListaDePrecoPDF(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 }
             case 1:
                 if ("Excel".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioBalancoFisicoFinanceiroExcel(caminhoArquivoSelecionado, nomeDoArquivo);
+                    excelRelatorio.gerarRelatorioBalancoFisicoFinanceiroExcel(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Doc".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioBalancoFisicoFinanceiroDOC(caminhoArquivoSelecionado, nomeDoArquivo);
+                    wordRelatorio.gerarRelatorioBalancoFisicoFinanceiroDOC(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Pdf".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioBalancoFisicoFinanceiroPDF(caminhoArquivoSelecionado, nomeDoArquivo);
+                    pdfRelatorio.gerarRelatorioBalancoFisicoFinanceiroPDF(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 }
             case 2:
                 if ("Excel".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaDePrecoAbaixoDaQuantidadeMinimaExcel(caminhoArquivoSelecionado, nomeDoArquivo);
+                    excelRelatorio.gerarRelatorioListaDePrecoAbaixoDaQuantidadeMinimaExcel(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Doc".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaDePrecoAbaixoDaQuantidadeMinimaDoc(caminhoArquivoSelecionado, nomeDoArquivo);
+                    wordRelatorio.gerarRelatorioListaDePrecoAbaixoDaQuantidadeMinimaDoc(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Pdf".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaDePrecoAbaixoDaQuantidadeMinimaPDF(caminhoArquivoSelecionado, nomeDoArquivo);
+                    pdfRelatorio.gerarRelatorioListaDePrecoAbaixoDaQuantidadeMinimaPDF(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 }
             case 3:
                 if ("Excel".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaDePrecoAcimaDaQuantidadeMaximaExcel(caminhoArquivoSelecionado, nomeDoArquivo);
+                    excelRelatorio.gerarRelatorioListaDePrecoAcimaDaQuantidadeMaximaExcel(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Doc".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaDePrecoAcimaDaQuantidadeMaximaDoc(caminhoArquivoSelecionado, nomeDoArquivo);
+                    wordRelatorio.gerarRelatorioListaDePrecoAcimaDaQuantidadeMaximaDoc(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Pdf".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaDePrecoAcimaDaQuantidadeMaximaPDF(caminhoArquivoSelecionado, nomeDoArquivo);
+                    pdfRelatorio.gerarRelatorioListaDePrecoAcimaDaQuantidadeMaximaPDF(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 }
             case 4:
                 if ("Excel".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaProdutoPorCategoriaExcel(caminhoArquivoSelecionado, nomeDoArquivo);
+                    excelRelatorio.gerarRelatorioListaProdutoPorCategoriaExcel(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Doc".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaProdutoPorCategoriaDoc(caminhoArquivoSelecionado, nomeDoArquivo);
+                    wordRelatorio.gerarRelatorioListaProdutoPorCategoriaDoc(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Pdf".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioListaProdutoPorCategoriaPDF(caminhoArquivoSelecionado, nomeDoArquivo);
+                    pdfRelatorio.gerarRelatorioListaProdutoPorCategoriaPDF(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 }
             case 5:
                 if ("Excel".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioMovimentacaoExcel(caminhoArquivoSelecionado, nomeDoArquivo);
+                    excelRelatorio.gerarRelatorioMovimentacaoExcel(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Doc".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioMovimentacaoDoc(caminhoArquivoSelecionado, nomeDoArquivo);
+                    wordRelatorio.gerarRelatorioMovimentacaoDoc(caminhoArquivoSelecionado, nomeDoArquivo);
                     break;
                 } else if ("Pdf".equalsIgnoreCase(tipoFormatacao)) {
-                    produtoDao.gerarRelatorioMovimentacaoPDF(caminhoArquivoSelecionado, nomeDoArquivo);
+                    pdfRelatorio.gerarRelatorioMovimentacaoPDF(caminhoArquivoSelecionado, nomeDoArquivo);
                 }
         }
     }//GEN-LAST:event_JBEmitirActionPerformed

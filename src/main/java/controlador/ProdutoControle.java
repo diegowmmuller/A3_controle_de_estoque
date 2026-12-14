@@ -48,14 +48,15 @@ public class ProdutoControle {
      * Cadastra um novo produto após validar seu nome.
      *
      * @param produto Produto a ser cadastrado.
+     * @param categoria
      * @throws IllegalArgumentException se o produto for nulo ou se o nome
      * estiver ausente ou em branco.
      */
-    public void cadastrarProduto(Produto produto) {
+    public void cadastrarProduto(Produto produto, Categoria categoria) {
         if (produto == null || produto.getNome() == null || produto.getNome().isBlank()) {
             throw new IllegalArgumentException("Produto inválido. Nome é obrigatório.");
         }
-        produtoDao.cadastrarProduto(produto);
+        produtoDao.cadastrarProduto(produto, categoria);
     }
 
     /**

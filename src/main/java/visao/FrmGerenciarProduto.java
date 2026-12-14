@@ -28,6 +28,8 @@ public class FrmGerenciarProduto extends javax.swing.JFrame {
      */
     private Registro registro;
 
+    private Categoria categoria;
+
     /**
      * DAO para operações com registros de movimentação.
      */
@@ -396,77 +398,120 @@ public class FrmGerenciarProduto extends javax.swing.JFrame {
      * @param evt Evento de ação do botão
      */
     private void JBNovoProdutoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_JBNovoProdutoActionPerformed
-        try {
-            String proNome = JTFNomeProduto.getText().trim();
-            String proPreco = JTFPrecoUnitario.getText().trim().replace(",", ".");
-            String nomeUnidade = ComboBoxUnidade.getSelectedItem().toString();
-            String proQtdEstoque = JTFQtdEstoque.getText().trim();
-            String proQtdMIN = JTFQtdMinima.getText().trim();
-            String proQtdMAX = JTFQtdMaxima.getText().trim();
+      try {
+        String proNome = JTFNomeProduto.getText().trim();
+        String proPreco = JTFPrecoUnitario.getText().trim().replace(",", ".");
+        String nomeUnidade = ComboBoxUnidade.getSelectedItem().toString();
+        String proQtdEstoque = JTFQtdEstoque.getText().trim();
+        String proQtdMIN = JTFQtdMinima.getText().trim();
+        String proQtdMAX = JTFQtdMaxima.getText().trim();
 
-            double preco = Double.parseDouble(proPreco);
-            int qtdEstoque = Integer.parseInt(proQtdEstoque);
-            int qtdMinima = Integer.parseInt(proQtdMIN);
-            int qtdMaxima = Integer.parseInt(proQtdMAX);
+        double preco = Double.parseDouble(proPreco);
+        int qtdEstoque = Integer.parseInt(proQtdEstoque);
+        int qtdMinima = Integer.parseInt(proQtdMIN);
+        int qtdMaxima = Integer.parseInt(proQtdMAX);
 
-            if (preco < 0 || qtdEstoque < 0 || qtdMinima < 0 || qtdMaxima < 0) {
-                JOptionPane.showMessageDialog(this, "Nenhum valor pode ser negativo!\nErro de cadastro.", "Erro", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-
-            String nomeCategoria = (String) ComboBoxCategoria.getSelectedItem();
-            Categoria categoriaExistente = categoriaDao.CategoriabuscarPorNome(nomeCategoria);
-
-            Produto produtoExistente = produtoDao.procurarProdutoPorNomeCategoriaUnidade(proNome, categoriaExistente, nomeUnidade);
-
-            if (produtoExistente != null) {
-                JOptionPane.showMessageDialog(this,
-                        "Já existe um produto com esse nome, categoria e unidade.\nModifique um dos campos.",
-                        "Erro",
-                        JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-
-            if (qtdMinima > qtdMaxima) {
-                JOptionPane.showMessageDialog(this, "A quantidade mínima não pode ser maior que a quantidade máxima.", "Erro", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-
-            Produto pro = new Produto();
-            pro.setNome(proNome);
-            pro.setPreco(preco);
-            pro.setUnidade(nomeUnidade);
-            pro.setQuantidade(qtdEstoque);
-            pro.setQuantidadeMinima(qtdMinima);
-            pro.setQuantidadeMaxima(qtdMaxima);
-            pro.setCategoria(categoriaExistente);
-
-            Registro registro = new Registro();
-            registro.setData(new java.util.Date());
-            registro.setTipoDoProduto(pro);
-            registro.setQuantidade(qtdEstoque);
-            registro.setMovimentacao(Registro.Movimentacao.ENTRADA);
-            registro.setStatus(Registro.Status.ADICIONADO);
-
-            produtoDao.cadastrarProduto(pro);
-            registroDao.AdicionarProdutoRegistro(registro);
-
-            carregarProdutosNaTela();
-
-            JTFNomeProduto.setText("");
-            JTFPrecoUnitario.setText("");
-            JTFQtdEstoque.setText("");
-            JTFQtdMinima.setText("");
-            JTFQtdMaxima.setText("");
-
-        } catch (NumberFormatException e) {
+        // Verifica valores negativos
+        if (preco < 0 || qtdEstoque < 0 || qtdMinima < 0 || qtdMaxima < 0) {
             JOptionPane.showMessageDialog(this,
-                    "Erro ao converter número. Verifique os campos numéricos.",
+                    "Nenhum valor pode ser negativo!\nErro de cadastro.",
                     "Erro",
-                    JOptionPane.ERROR_MESSAGE);
-        } catch (Exception e) {
-            throw new DbException(e.getMessage());
+                    JOptionPane.WARNING_MESSAGE);
+            return;
         }
+
+        // Verifica a categoria selecionada
+        String nomeCategoria = (String) ComboBoxCategoria.getSelectedItem();
+
+        if (nomeCategoria == null || nomeCategoria.trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Selecione uma categoria.",
+                    "Erro",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        Categoria categoriaExistente = categoriaDao.CategoriabuscarPorNome(nomeCategoria);
+
+        if (categoriaExistente == null) {
+            JOptionPane.showMessageDialog(this,
+                    "A categoria selecionada não foi encontrada.",
+                    "Erro",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        // Verifica se já existe um produto com o mesmo nome na mesma categoria
+        boolean produtoDuplicado = false;
+
+        for (Produto p : produtoDao.resgatarProdutos()) {
+            if (p.getNome().equalsIgnoreCase(proNome)
+                    && p.getCategoria() != null
+                    && p.getCategoria().getNome().equalsIgnoreCase(nomeCategoria)) {
+
+                produtoDuplicado = true;
+                break;
+            }
+        }
+
+        if (produtoDuplicado) {
+            JOptionPane.showMessageDialog(this,
+                    "Já existe um produto com esse nome nesta categoria.\nInforme outro nome.",
+                    "Produto duplicado",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        // Verifica as quantidades
+        if (qtdMinima > qtdMaxima) {
+            JOptionPane.showMessageDialog(this,
+                    "A quantidade mínima não pode ser maior que a quantidade máxima.",
+                    "Erro",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        // Cria o produto
+        Produto pro = new Produto();
+        pro.setNome(proNome);
+        pro.setPreco(preco);
+        pro.setUnidade(nomeUnidade);
+        pro.setQuantidade(qtdEstoque);
+        pro.setQuantidadeMinima(qtdMinima);
+        pro.setQuantidadeMaxima(qtdMaxima);
+        pro.setCategoria(categoriaExistente);
+
+        // Cria o registro de entrada
+        Registro registro = new Registro();
+        registro.setData(new java.util.Date());
+        registro.setTipoDoProduto(pro);
+        registro.setQuantidade(qtdEstoque);
+        registro.setMovimentacao(Registro.Movimentacao.ENTRADA);
+        registro.setStatus(Registro.Status.ADICIONADO);
+
+        // Salva o produto e seu registro
+        produtoDao.cadastrarProduto(pro, categoriaExistente);
+        registroDao.AdicionarProdutoRegistro(registro);
+
+        // Atualiza a tabela
+        carregarProdutosNaTela();
+
+        // Limpa os campos
+        JTFNomeProduto.setText("");
+        JTFPrecoUnitario.setText("");
+        JTFQtdEstoque.setText("");
+        JTFQtdMinima.setText("");
+        JTFQtdMaxima.setText("");
+
+    } catch (NumberFormatException e) {
+        JOptionPane.showMessageDialog(this,
+                "Erro ao converter número. Verifique os campos numéricos.",
+                "Erro",
+                JOptionPane.ERROR_MESSAGE);
+
+    } catch (Exception e) {
+        throw new DbException(e.getMessage());
+    }
     }//GEN-LAST:event_JBNovoProdutoActionPerformed
 
     /**
@@ -549,10 +594,20 @@ public class FrmGerenciarProduto extends javax.swing.JFrame {
                         || !categoria.equals(categoriaAntiga)
                         || !unidade.equalsIgnoreCase(produtoAtual.getUnidade())) {
 
-                    Produto produtoExistente = produtoDao.procurarProdutoPorNomeCategoriaUnidade(nome, categoria, unidade);
+                    boolean produtoDuplicado = false;
 
-                    // Se encontrou um produto com mesmo nome, categoria e unidade — e não é o próprio produto sendo editado
-                    if (produtoExistente != null && produtoExistente.getId() != produtoAtual.getId()) {
+                    for (Produto p : produtoDao.resgatarProdutos()) {
+                        if (p.getId() != id
+                                && p.getNome().equalsIgnoreCase(nome)
+                                && p.getCategoria().equals(categoria)
+                                && p.getUnidade().equalsIgnoreCase(unidade)) {
+
+                            produtoDuplicado = true;
+                            break;
+                        }
+                    }
+
+                    if (produtoDuplicado) {
                         JOptionPane.showMessageDialog(this,
                                 "Já existe um produto com esse nome, categoria e unidade.\nModifique um dos campos.",
                                 "Erro",
@@ -661,14 +716,26 @@ public class FrmGerenciarProduto extends javax.swing.JFrame {
         try {
             // Obtemos o produto antes de excluir para registrar a exclusão
             Produto produto = produtoDao.procurarProdutoPorId(idParaDeletarProduto);
+
             if (produto == null) {
                 JOptionPane.showMessageDialog(this, "Produto não encontrado.");
                 return;
             }
 
+            // Prepara o registro da exclusão
+            Registro registro = new Registro();
+            registro.setData(new java.util.Date());
+            registro.setTipoDoProduto(produto);
+            registro.setQuantidade(produto.getQuantidade());
+            registro.setMovimentacao(Registro.Movimentacao.SAIDA);
+            registro.setStatus(Registro.Status.DELETADO);
+
             // Exclui o produto e registra a movimentação como EXCLUIDO
             produtoDao.deletarProdutoPorId(idParaDeletarProduto);
 
+            // Registra a movimentação
+            registroDao.AdicionarProdutoRegistro(registro);
+            
             // Atualiza a tabela
             carregarProdutosNaTela();
 
